@@ -1,0 +1,35 @@
+[project]
+name = "godot-reinforcement-learning"
+version = "0.1.0"
+description = "Agents trained on Godot games with Maxalaar_Reinforcement_Learning (Ray RLlib)"
+requires-python = ">=3.12"
+dependencies = [
+    # By name, not by git URL: the repositories are cloned side by side and installed in the same pip command
+    # (documentation/installation.md).
+    "cubeball",
+    "maxalaar-reinforcement-learning",
+    # torch.jit.trace, which the ncnn export needs, is gone in 2.16 (2.15 not tried).
+    "torch>=2.8,<2.15",
+]
+
+[project.optional-dependencies]
+# pip install -e ".[development]"
+development = ["ruff", "pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+src = ["src"]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

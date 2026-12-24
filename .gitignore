@@ -1,0 +1,16 @@
+# Training results (checkpoints, logs): experiments/<machine>/<experimentation>/...
+/experiments/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+/.venv
+.pytest_cache/
+.ruff_cache/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+.DS_Store

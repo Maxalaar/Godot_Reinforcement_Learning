@@ -1,0 +1,26 @@
+# Trainings and results
+
+## Before this repository
+
+The nine stages of `configurations/cubeball/` were trained in the thesis repository from 2026-10-12 to 2026-11-03, with
+Ray 2.59. Stages 1 to 8 are finished; stage 9 (the game's default match, 1v1 to 4v4) had no end and stopped on
+2026-11-03, after about 49 million environment steps over its 28 runs. Their checkpoints are on the training machine
+only.
+
+## 2026-12-24: trial of stage 9 in this repository
+
+From the last checkpoint of stage 9 (version_27, checkpoint_000012). The trial's results are not kept.
+
+- The checkpoint made with Ray 2.59 loads in Ray 2.54: the 70 weights are the same.
+- Killed (`kill -9`) after 3 iterations, the training resumed from its last checkpoint and ended.
+- 2.9 GB of graphics memory out of 6 during a full iteration (one only).
+- An iteration took 534 s against 57 s before: the graphics processor was held at 10 W instead of 35 W. The thesis's
+  environment was as slow on a small benchmark: it is the machine, not the code.
+
+Matches against the game's current network (`raycast_cnn/shared_policy_v2`), 120 per mode, first goal wins. Stage 9's
+policy is the checkpoint above after 6 light iterations (1 epoch, 1024 environment steps), so nearly the same:
+
+| Match | Won by stage 9 | 95 % interval |
+|---|---|---|
+| 1v1 | 38 % | 30-47 % |
+| 3v3 | 63 % | 54-71 % |
