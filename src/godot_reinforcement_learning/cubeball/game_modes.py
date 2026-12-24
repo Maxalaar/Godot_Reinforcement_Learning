@@ -43,6 +43,16 @@ def default_game_mode_range(team_size: int) -> GameModeRange:
     )
 
 
+def small_level(players_number) -> GameModeRange:
+    """The smallest level, with standard goals (as wide as the end wall here) and no margin around the field."""
+    return create_game_mode_range(
+        level_size=((5, 4, 7.5), (5, 4, 7.5)),
+        goal_size=((3, 4, 5), (3, 4, 5)),
+        players_number=players_number,
+        cuboid_field_margin=((0, 0, 0), (0, 0, 0)),
+    )
+
+
 def medium_duel() -> GameModeRange:
     return create_game_mode_range(
         level_size=((10, 4, 15), (20, 4, 25)),

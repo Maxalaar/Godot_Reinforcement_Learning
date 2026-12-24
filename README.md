@@ -20,7 +20,7 @@ python ../Maxalaar_Reinforcement_Learning/scripts/train.py --experimentation_con
 The whole curriculum, each stage from the weights of the previous one (the same command resumes it):
 
 ```bash
-python ../Maxalaar_Reinforcement_Learning/scripts/train_curriculum.py --curriculum_configuration_file configurations/cubeball/cubeball_curriculum.py
+python ../Maxalaar_Reinforcement_Learning/scripts/train_curriculum.py --curriculum_configuration_file configurations/cubeball/attention_curriculum.py
 ```
 
 Results go to `experiments/<machine>/<experimentation>/base/version_N/training/`. `./run.sh` in place of `python` runs a
@@ -43,7 +43,9 @@ python ../Maxalaar_Reinforcement_Learning/scripts/monitoring.py
 ## Layout
 
 ```
-configurations/cubeball/                    the nine stages and their curriculum
+configurations/cubeball/                    the nine stages (raycasts) and their curriculum; attention_*: the seven
+                                            stages with the league and the network that sees the entities themselves
+                                            (TransformerPPO, in the library)
 src/godot_reinforcement_learning/
 ├── architectures/raycast_cnn_ppo.py        one CNN per raycast sensor (any game observed through raycasts)
 ├── cubeball/                               the matches and what every Cubeball training shares

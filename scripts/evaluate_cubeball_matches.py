@@ -1,7 +1,8 @@
 """Matches between Cubeball policies exported to ncnn, played like the game does (InferenceManager / NcnnModel): argmax
 for the discrete actions, the mean for the others, the LSTM's state at zero at each episode. The game stacks
 ENVIRONMENT_FRAME_STACK_SIZE frames (oldest first, per observation key): a model reads its last N frames, N deduced from
-the size of its input. The sides swap at each episode.
+the size of its input; an attention model reads the entities (its inputs carry their names). The sides swap at each
+episode.
 
     python scripts/evaluate_cubeball_matches.py \\
         --model new=<checkpoint>/policies/shared_policy/policy.ncnn.param \\
@@ -19,12 +20,16 @@ from pathlib import Path
 
 import numpy as np
 
-from godot_reinforcement_learning.cubeball.game_modes import default_game_mode_range, large_teams
+from godot_reinforcement_learning.cubeball.game_modes import default_game_mode_range, large_teams, small_level
 
 ENVIRONMENT_FRAME_STACK_SIZE = 4
+# The game's TOKEN observation (TokenObservation in the Godot project): the agent, then the groups of entities.
+ENTITY_KEYS = ("self", "cuboid", "ball", "obstacle", "goal")
+ENTITY_DISTANCE_FEATURE = 3
 
 
 GAME_MODES = {
+    "small_1v1": lambda: small_level(((1, 1), (1, 1))),
     "default_1v1": lambda: default_game_mode_range(1),
     "default_2v2": lambda: default_game_mode_range(2),
     "default_3v3": lambda: default_game_mode_range(3),
@@ -48,6 +53,7 @@ class NcnnPolicy:
         self.net.load_param(param_path)
         self.net.load_model(base_path + ".bin")
         self.is_stateful = self.metadata["is_stateful"]
+        self.reads_entities = self.metadata["inputs"][0]["name"] in ENTITY_KEYS
         self.observation_size = int(self.metadata["inputs"][0]["shape"][0])
         self.state_size = int(self.metadata["inputs"][1]["shape"][0]) if self.is_stateful else 0
         self.frame_stack_size = None
@@ -57,7 +63,23 @@ class NcnnPolicy:
             return None
         return np.zeros(self.state_size, np.float32), np.zeros(self.state_size, np.float32)
 
+    def entities(self, observation: dict) -> list[np.ndarray]:
+        """One array per input of the model, each group cut or filled to the model's number of slots: the nearest
+        entities, as the game does."""
+        slots = {entry["name"]: entry["shape"][0] for entry in self.metadata["inputs"]}
+        arrays = {"self": np.asarray(observation["self"], np.float32)}
+        for key in ENTITY_KEYS[1:]:
+            if key not in slots:
+                continue
+            present = np.asarray(observation[key], np.float32)[np.asarray(observation[key + "_mask"]) == 1]
+            present = present[np.argsort(present[:, ENTITY_DISTANCE_FEATURE])][: slots[key]]
+            arrays[key] = np.zeros((slots[key], present.shape[1]), np.float32)
+            arrays[key][: len(present)] = present
+            arrays[key + "_mask"] = (np.arange(slots[key]) < len(present)).astype(np.float32)
+        return [arrays[entry["name"]] for entry in self.metadata["inputs"]]
+
     def flat_observation(self, observation: dict) -> np.ndarray:
+        observation = {key: value for key, value in observation.items() if key.removesuffix("_mask") not in ENTITY_KEYS}
         if self.frame_stack_size is None:
             frame_size = sum(np.asarray(value)[0].size for value in observation.values())
             if (
@@ -78,7 +100,7 @@ class NcnnPolicy:
         import ncnn
 
         extractor = self.net.create_extractor()
-        inputs = [self.flat_observation(observation)]
+        inputs = self.entities(observation) if self.reads_entities else [self.flat_observation(observation)]
         if self.is_stateful:
             inputs += list(state)
         for specification, value in zip(self.metadata["inputs"], inputs, strict=True):
@@ -122,6 +144,7 @@ def play_matches(job):
             "seed": seed,
             "action_repeat": 8,
             "speedup": 20,
+            "observation_mode": "raycast_and_token",
             "frame_stack_size": ENVIRONMENT_FRAME_STACK_SIZE,
             "cpu_affinity_cores_per_instance": None,
         }

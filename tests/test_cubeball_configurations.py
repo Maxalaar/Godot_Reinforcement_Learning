@@ -6,15 +6,20 @@ from maxalaar_reinforcement_learning.training.curriculum_training import check_s
 from maxalaar_reinforcement_learning.utilities.save.get_configuration_class import get_configuration_class
 
 ROOT = Path(__file__).parents[1]
-curriculum = get_configuration_class(str(ROOT / "configurations/cubeball/cubeball_curriculum.py"))
+CURRICULA = ["cubeball_curriculum", "attention_curriculum"]
+
+
+@pytest.fixture(scope="module", params=CURRICULA)
+def curriculum(request):
+    return get_configuration_class(str(ROOT / f"configurations/cubeball/{request.param}.py"))
 
 
 @pytest.fixture(scope="module")
-def stages():
+def stages(curriculum):
     return [get_configuration_class(str(ROOT / stage)) for stage in curriculum.stages]
 
 
-def test_the_stages_follow_each_other(stages):
+def test_the_stages_follow_each_other(curriculum, stages):
     check_stages(curriculum, stages)
 
 

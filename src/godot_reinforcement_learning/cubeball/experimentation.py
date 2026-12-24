@@ -1,9 +1,11 @@
-"""What every Cubeball training shares: self-play of one policy (RaycastCnnPPO), PPO, on a 6 GB graphics processor."""
+"""What every Cubeball training shares: self-play of one policy, PPO, on a 6 GB graphics processor."""
 
 from cubeball import GameModeRange, GameModeRangeMixture, GoalRateCallback
 from cubeball.reward_functions import GoalReward
+from maxalaar_reinforcement_learning.architectures.transformer_ppo import TransformerPPO
 from maxalaar_reinforcement_learning.configuration.experimentation_configuration import ExperimentationConfiguration
-from torch.nn import LeakyReLU
+from maxalaar_reinforcement_learning.configuration.league_configuration import LeagueConfiguration
+from torch.nn import GELU, LeakyReLU
 
 from godot_reinforcement_learning.architectures.raycast_cnn_ppo import RaycastCnnPPO
 
@@ -107,6 +109,49 @@ def create_cubeball_experimentation(
         "disable_environment": False,
     }
     return experimentation
+
+
+def use_attention(experimentation: ExperimentationConfiguration) -> None:
+    """The players, the ball and the goals themselves in place of the raycasts, and self-attention between them."""
+    environment_configuration = experimentation.environment_configuration
+    environment_configuration["observation_mode"] = "token"
+    # The entities come with their speed: no past frames.
+    del environment_configuration["frame_stack_size"]
+
+    configuration = experimentation.reinforcement_learning_configuration
+    configuration.flatten_observations = False
+    configuration.architecture = TransformerPPO
+    configuration.architecture_configuration = {
+        "decision_token_key": "self",
+        "dimension_token": 64,
+        "token_projector_hidden_layers": [64],
+        "number_transformer_layers": 2,
+        "number_heads": 4,
+        "dimension_feedforward": 128,
+        "action_hidden_layers": [64],
+        "critic_hidden_layers": [64],
+        "activation_function_class": GELU,
+    }
+
+
+def use_league(experimentation: ExperimentationConfiguration) -> None:
+    """Half of the matches against past versions of the policy, those it loses to more often. Two teams at least."""
+    experimentation.reinforcement_learning_configuration.league = LeagueConfiguration(
+        self_play_share=0.5, checkpoint_frequency=50, number_checkpoints_to_keep=20
+    )
+
+
+def use_default_matches(experimentation: ExperimentationConfiguration, environment_steps_per_batch: int) -> None:
+    """For the game's default match (200 s) with the attention network. Batches of a fixed number of environment steps,
+    episodes cut: complete ones make batches of any size. Choose ``environment_steps_per_batch`` for about 20 000 agent
+    steps: a match against the league counts for one team."""
+    use_teams_of_different_sizes(experimentation)
+    use_long_episodes(experimentation)
+    configuration = experimentation.reinforcement_learning_configuration
+    configuration.train_batch_size = environment_steps_per_batch
+    configuration.batch_mode = "truncate_episodes"
+    # A goal counts ~27 s ahead (7.5 decisions per second) instead of ~13 s with RLlib's 0.99.
+    configuration.gamma = 0.995
 
 
 def use_teams_of_different_sizes(experimentation: ExperimentationConfiguration) -> None:

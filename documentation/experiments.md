@@ -24,3 +24,16 @@ policy is the checkpoint above after 6 light iterations (1 epoch, 1024 environme
 |---|---|---|
 | 1v1 | 38 % | 30-47 % |
 | 3v3 | 63 % | 54-71 % |
+
+## 2026-12-24: trials of the attention network and the league
+
+The entities themselves in place of the raycasts (`use_attention`: the game's token observation, TransformerPPO), from
+scratch. Trials of a few iterations to check that everything works, not trainings; their results are not kept.
+
+- The observation is the match's real state, alone and up to 4v4, on both sides (error below 1e-6). The exported network
+  gives the same outputs in the game as in PyTorch (5e-4 at most), in ~0.05 ms per decision.
+- An iteration takes ~57 s (~26 s of learning, ~30 s of sampling) with 1 GB of graphics memory (raycasts, stage 9, same
+  day: 40 to 45 s, 2.7 GB; other matches, other batch).
+- The league runs in 1v1 and with teams of 1 to 3.
+- After 8 iterations alone and 6 in 1v1, against `raycast_cnn/shared_policy_v2`: 15 matches won out of 64 on the small
+  level (23 %, 95 % interval 15-35 %), 0 out of 8 in 2v2 on the default match, never seen in training.
