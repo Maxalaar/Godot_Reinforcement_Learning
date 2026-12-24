@@ -37,3 +37,12 @@ scratch. Trials of a few iterations to check that everything works, not training
 - The league runs in 1v1 and with teams of 1 to 3.
 - After 8 iterations alone and 6 in 1v1, against `raycast_cnn/shared_policy_v2`: 15 matches won out of 64 on the small
   level (23 %, 95 % interval 15-35 %), 0 out of 8 in 2v2 on the default match, never seen in training.
+
+## Since 2026-12-24 21:14: the attention curriculum (attention_curriculum, version_0)
+
+From scratch, the seven stages of `attention_curriculum`: the attention network, and the league from stage 3 on. Before
+it, a rehearsal went through the seven stages (2 or 3 iterations each, 3 epochs, real batch sizes): 2.6 GB of graphics
+memory and 11.4 GB of memory at most. Expected, from the speeds measured: 2 to 3 days before the last stage, which runs
+until it is stopped.
+
+The log is `experiments/attention_curriculum.log`. After a reboot of the machine, the command of the README resumes it.
