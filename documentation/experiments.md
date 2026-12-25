@@ -46,3 +46,15 @@ memory and 11.4 GB of memory at most. Expected, from the speeds measured: 2 to 3
 until it is stopped.
 
 The log is `experiments/attention_curriculum.log`. After a reboot of the machine, the command of the README resumes it.
+
+### Results by stage
+
+Matches of the last checkpoint of the stage, first goal wins, 95 % interval in brackets.
+
+| Stage | End | Against `shared_policy_v2`, small 1v1 (150) | Against `shared_policy_v2`, default 1v1 (60) |
+|---|---|---|---|
+| 3 | 2026-12-25 03:01 | 47 % (40-55) | 7 % (3-16) |
+| 4 | 2026-12-25 09:12 | 50 % (42-58) | 8 % (4-18) |
+
+Stage 4 against stage 3, default 1v1: 78 % (66-87, 60 matches). The agent improves on the default match, by too little
+to show against `shared_policy_v2` yet.
